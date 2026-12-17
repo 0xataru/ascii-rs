@@ -9,8 +9,9 @@ A modern web service for converting images to ASCII art with enhanced image proc
 ## ✨ Features
 
 - 🖼️ **Image Upload** - Support for major formats (JPEG, PNG, GIF, WebP, BMP)
-- 🎯 **Enhanced Algorithms** - Advanced image processing for sharper ASCII results
-- ⚙️ **Customizable Parameters** - Width, detail level, contrast, blur adjustment
+- 🎯 **Readable Pictures** - Characters are picked by shape, so faces and outlines stay recognizable
+- ⚙️ **Nothing to Configure** - Contrast and sharpness are set automatically, the only setting is the width
+- 💾 **Downloads** - Save the result as PNG, SVG, HTML or TXT
 - 🌐 **REST API** - Full-featured web API with documented endpoints
 - 🦀 **Rust WASM Frontend** - Modern web interface built with Yew framework
 - 🏗️ **Clean Architecture** - Clear separation of layers with dependency injection
@@ -55,7 +56,8 @@ src/
 
 frontend/
 ├── src/
-│   └── lib.rs         # Yew WASM application
+│   ├── lib.rs         # Yew WASM application
+│   └── download.rs    # PNG, SVG, HTML and TXT files
 ├── index.html         # HTML template
 ├── Cargo.toml         # Frontend dependencies
 └── Trunk.toml         # Build configuration
@@ -90,9 +92,9 @@ frontend/
    cd ..
    ```
 
-4. **Run the server**
+4. **Run the server** (a build without `--release` is about 40 times slower on large photos)
    ```bash
-   cargo run
+   cargo run --release
    ```
 
 5. **Open in browser**
@@ -145,7 +147,7 @@ Content-Type: multipart/form-data
 ```
 
 **Parameters:**
-- `image` - Image file (form field)
+- `image` - Image file (form field), up to 10 MB
 
 **Response:**
 ```json
@@ -160,52 +162,40 @@ Content-Type: multipart/form-data
 
 #### Convert to ASCII
 ```http
-POST /api/convert/{image_id}?width=100&detail=high&contrast=1.2&blur=0.5
+POST /api/convert/{image_id}?width=220
 ```
 
 **Query Parameters:**
-- `width` (optional) - ASCII art width in characters (default: 100)
-- `detail` (optional) - Detail level: "high" or "low" (default: "high")
-- `contrast` (optional) - Contrast factor (0.1-3.0, default: 1.2)
-- `blur` (optional) - Blur sigma (0.0-5.0, default: 0.5)
+- `width` (optional) - ASCII art width in characters, from 1 to 1000 (default: 100)
 
 **Response:**
 ```json
 {
   "ascii_art_id": "uuid-string",
   "ascii_art": "ASCII art content...",
-  "width": 100,
-  "height": 43
+  "width": 220,
+  "height": 112
 }
 ```
 
-## 🎨 Algorithm Improvements
+Show the result as light text on a dark background, in a monospace font with lines twice as tall as a character is wide.
 
-### 1. Enhanced Filtering
-- **Catmull-Rom** filter for resampling instead of Lanczos3
-- Better detail preservation during resizing
+## 🎨 How the Picture Is Made
 
-### 2. Improved Contrast Processing
-- Adaptive contrast enhancement before conversion
-- Configurable contrast factor
-
-### 3. Gaussian Blur
-- Edge-preserving noise reduction
-- Configurable sigma parameter
-
-### 4. Adaptive Thresholding
-- Histogram equalization for better brightness distribution
-- Quantization to specified levels
-
-### 5. Perceptual Mapping
-- Gamma correction for better visual perception
-- Optimized ASCII character sets
+1. **Orientation** - The photo is turned upright using its EXIF data.
+2. **Proportions** - The photo is shrunk to 2 x 4 brightness samples per character. A character is twice as tall as it is wide, so nothing looks squashed.
+3. **Contrast** - The full tonal range is used, then contrast is raised locally (CLAHE) and mixed half and half with the original tones.
+4. **Sharpness** - Edges are sharpened and the darkest tones become empty space.
+5. **Characters** - Each cell gets the character with the closest shape out of all 95 printable ASCII characters. The shapes were measured in Menlo, Courier New, Andale Mono and Monaco.
 
 ## 🧪 Testing
 
 ```bash
 # Run backend tests
 cargo test
+
+# Run frontend tests
+(cd frontend && cargo test)
 
 # Check code formatting
 cargo fmt
@@ -220,7 +210,7 @@ curl http://localhost:3000/health
 curl -X POST -F "image=@test.jpg" http://localhost:3000/api/upload
 
 # Convert to ASCII
-curl -X POST "http://localhost:3000/api/convert/{image_id}?width=80&detail=high"
+curl -X POST "http://localhost:3000/api/convert/{image_id}?width=80"
 ```
 
 ## 🛠️ Development
@@ -311,7 +301,7 @@ If you have questions or suggestions:
 - [ ] Database persistence (PostgreSQL/SQLite)
 - [ ] User authentication and saved conversions
 - [ ] Batch processing for multiple images
-- [ ] Additional output formats (SVG, HTML)
+- [x] Additional output formats (PNG, SVG, HTML, TXT)
 - [ ] Advanced image filters and effects
 - [ ] Docker containerization
 - [ ] CI/CD pipeline
