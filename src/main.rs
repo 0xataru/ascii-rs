@@ -62,9 +62,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!("  POST /api/convert/:image_id     - Convert image to ASCII art");
     info!("    Query parameters:");
     info!("      ?width=100                  - ASCII width (default: 100)");
-    info!("      ?detail=high|low            - Detail level (default: high)");
-    info!("      ?contrast=1.2               - Contrast factor (default: 1.2)");
-    info!("      ?blur=0.5                   - Blur sigma (default: 0.5)");
 
     axum::serve(listener, app).await?;
 
