@@ -52,7 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Start server
     let listener = TcpListener::bind(&addr).await?;
-    info!("🚀 ASCII Converter API server starting on http://{}", addr);
+    info!("🚀 ASCII Converter API server starting on http://localhost:{}", port);
 
     info!("Available endpoints:");
     info!("  GET  /health                    - Health check");
