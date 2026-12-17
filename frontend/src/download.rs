@@ -2,7 +2,7 @@ use crate::ConvertResponse;
 use wasm_bindgen::{JsCast, UnwrapThrowExt};
 use web_sys::{
     js_sys::encode_uri_component, window, CanvasRenderingContext2d, HtmlAnchorElement,
-    HtmlCanvasElement,
+    HtmlCanvasElement, HtmlDocument, HtmlElement, HtmlTextAreaElement,
 };
 
 const BACKGROUND: &str = "#0d1211";
@@ -32,6 +32,25 @@ pub fn save(art: &ConvertResponse, width: f64, format: &str) {
     link.set_href(&url);
     link.set_download(&format!("ascii-art.{format}"));
     link.click();
+}
+
+pub fn copy_without_https(text: &str) -> bool {
+    let document = window().unwrap_throw().document().unwrap_throw();
+    let document: HtmlDocument = document.unchecked_into();
+    let focused = document.active_element();
+    let area: HtmlTextAreaElement = element("textarea");
+    area.set_attribute("style", "position: fixed; top: 0")
+        .unwrap_throw();
+    area.set_value(text);
+    let body = document.body().unwrap_throw();
+    body.append_child(&area).unwrap_throw();
+    area.select();
+    let copied = document.exec_command("copy").unwrap_or(false);
+    area.remove();
+    if let Some(focused) = focused {
+        let _ = focused.unchecked_into::<HtmlElement>().focus();
+    }
+    copied
 }
 
 fn element<T: JsCast>(tag: &str) -> T {

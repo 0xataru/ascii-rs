@@ -20,6 +20,8 @@ web-sys = { version = "0.3", features = [
   "HtmlInputElement",
   "HtmlAnchorElement",
   "HtmlCanvasElement",
+  "HtmlDocument",
+  "HtmlTextAreaElement",
   "CanvasRenderingContext2d",
   "TextMetrics",
   "File",

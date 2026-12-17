@@ -156,10 +156,14 @@ impl Component for App {
                 self.art = art;
             }
             Msg::Copy => {
-                let clipboard = window().unwrap_throw().navigator().clipboard();
-                let copying = JsFuture::from(clipboard.write_text(&self.art.ascii_art));
-                ctx.link()
-                    .send_future(async move { Msg::Copied(copying.await.is_ok()) });
+                let (window, link) = (window().unwrap_throw(), ctx.link());
+                let text = &self.art.ascii_art;
+                if window.is_secure_context() {
+                    let copying = JsFuture::from(window.navigator().clipboard().write_text(text));
+                    link.send_future(async move { Msg::Copied(copying.await.is_ok()) });
+                } else {
+                    link.send_message(Msg::Copied(download::copy_without_https(text)));
+                }
             }
             Msg::Copied(true) => self.status = Ok("Copied to the clipboard.".into()),
             Msg::Copied(false) => self.status = Err("The browser blocked copying.".into()),
@@ -257,9 +261,7 @@ impl Component for App {
                                 </button>
                             })}
                         </div>
-                        if window().unwrap_throw().is_secure_context() {
-                            <button onclick={link.callback(|_| Msg::Copy)}>{"Copy"}</button>
-                        }
+                        <button onclick={link.callback(|_| Msg::Copy)}>{"Copy"}</button>
                     }
                     <label class="choose">
                         {"Choose a photo"}
