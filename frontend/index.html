@@ -3,18 +3,166 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ASCII Converter - Rust WASM</title>
+    <title>ASCII Converter</title>
     <style>
+        :root {
+            --night: #0d1211;
+            --pearl: #f1ecdf;
+            --blue: #22509f;
+            --mono: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+        }
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--night);
+            color: var(--pearl);
+            font: 14px/1.5 var(--mono);
+            -webkit-text-size-adjust: 100%;
+        }
+        .page {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            height: 100dvh;
+        }
+        main {
+            container-type: size;
+            display: grid;
+            place-items: center;
+            margin: 24px;
+        }
+        pre {
+            display: grid;
+            grid-auto-rows: 2ch;
+            margin: 0;
+            font: 700 min(100cqw / (var(--cols) * 0.602), 100cqh / (var(--rows) * 1.204)) / 1 var(--mono);
+            text-rendering: geometricPrecision;
+            transition: opacity 0.2s;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            pre {
+                animation: print 0.8s steps(40);
+            }
+        }
+        @keyframes print {
+            from {
+                clip-path: inset(0 0 100%);
+            }
+            to {
+                clip-path: inset(0);
+            }
+        }
+        [aria-busy="true"] pre {
+            opacity: 0.35;
+            transition-delay: 0.3s;
+        }
+        footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px 24px;
+            padding: 16px 24px;
+            background: var(--pearl);
+            color: var(--night);
+        }
+        .about {
+            flex: 999 1 260px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 18px;
+            line-height: 1.3;
+        }
+        h1 a {
+            color: inherit;
+            font-weight: 400;
+        }
+        p {
+            margin: 0;
+        }
+        .error {
+            color: #a1160b;
+            font-weight: 700;
+        }
+        .width,
+        .formats {
+            display: flex;
+            flex: 1 1 auto;
+            align-items: center;
+        }
+        .width {
+            gap: 12px;
+        }
+        [type="range"] {
+            flex: 1 1 120px;
+            min-width: 0;
+            accent-color: var(--blue);
+        }
+        [type="number"] {
+            width: 72px;
+            padding: 12px 8px;
+            border: 2px solid var(--night);
+            background: none;
+            color: inherit;
+            font: inherit;
+            line-height: 1.3;
+        }
+        .formats span {
+            margin-right: 12px;
+        }
+        .formats button {
+            padding: 12px clamp(8px, 1vw, 12px);
+        }
+        .formats button + button {
+            margin-left: -2px;
+        }
+        button,
+        .choose {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 12px 20px;
+            border: 2px solid var(--night);
+            background: none;
+            color: inherit;
+            font: 700 14px/1.3 var(--mono);
+            text-align: center;
+            cursor: pointer;
+        }
+        .choose {
+            border-color: var(--blue);
+            background: var(--blue);
+            color: #fff;
+        }
+        button:hover,
+        .choose:hover {
+            border-color: var(--night);
+            background: var(--night);
+            color: #fff;
+        }
+        .choose input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            opacity: 0;
+            pointer-events: none;
+        }
+        :focus-visible,
+        .choose:has(:focus-visible) {
+            z-index: 1;
+            outline: 3px solid var(--blue);
+            outline-offset: 3px;
+        }
+        @media (min-width: 600px) and (max-width: 1239px) {
+            .about,
+            .choose {
+                order: -1;
+            }
+            .about {
+                flex-basis: calc(100% - 200px);
+            }
         }
     </style>
 </head>
-<body>
-    <div id="root"></div>
-</body>
+<body></body>
 </html>

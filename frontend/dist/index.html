@@ -3,23 +3,171 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ASCII Converter - Rust WASM</title>
+    <title>ASCII Converter</title>
     <style>
+        :root {
+            --night: #0d1211;
+            --pearl: #f1ecdf;
+            --blue: #22509f;
+            --mono: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+        }
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--night);
+            color: var(--pearl);
+            font: 14px/1.5 var(--mono);
+            -webkit-text-size-adjust: 100%;
+        }
+        .page {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            height: 100dvh;
+        }
+        main {
+            container-type: size;
+            display: grid;
+            place-items: center;
+            margin: 24px;
+        }
+        pre {
+            display: grid;
+            grid-auto-rows: 2ch;
+            margin: 0;
+            font: 700 min(100cqw / (var(--cols) * 0.602), 100cqh / (var(--rows) * 1.204)) / 1 var(--mono);
+            text-rendering: geometricPrecision;
+            transition: opacity 0.2s;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            pre {
+                animation: print 0.8s steps(40);
+            }
+        }
+        @keyframes print {
+            from {
+                clip-path: inset(0 0 100%);
+            }
+            to {
+                clip-path: inset(0);
+            }
+        }
+        [aria-busy="true"] pre {
+            opacity: 0.35;
+            transition-delay: 0.3s;
+        }
+        footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px 24px;
+            padding: 16px 24px;
+            background: var(--pearl);
+            color: var(--night);
+        }
+        .about {
+            flex: 999 1 260px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 18px;
+            line-height: 1.3;
+        }
+        h1 a {
+            color: inherit;
+            font-weight: 400;
+        }
+        p {
+            margin: 0;
+        }
+        .error {
+            color: #a1160b;
+            font-weight: 700;
+        }
+        .width,
+        .formats {
+            display: flex;
+            flex: 1 1 auto;
+            align-items: center;
+        }
+        .width {
+            gap: 12px;
+        }
+        [type="range"] {
+            flex: 1 1 120px;
+            min-width: 0;
+            accent-color: var(--blue);
+        }
+        [type="number"] {
+            width: 72px;
+            padding: 12px 8px;
+            border: 2px solid var(--night);
+            background: none;
+            color: inherit;
+            font: inherit;
+            line-height: 1.3;
+        }
+        .formats span {
+            margin-right: 12px;
+        }
+        .formats button {
+            padding: 12px clamp(8px, 1vw, 12px);
+        }
+        .formats button + button {
+            margin-left: -2px;
+        }
+        button,
+        .choose {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 12px 20px;
+            border: 2px solid var(--night);
+            background: none;
+            color: inherit;
+            font: 700 14px/1.3 var(--mono);
+            text-align: center;
+            cursor: pointer;
+        }
+        .choose {
+            border-color: var(--blue);
+            background: var(--blue);
+            color: #fff;
+        }
+        button:hover,
+        .choose:hover {
+            border-color: var(--night);
+            background: var(--night);
+            color: #fff;
+        }
+        .choose input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            opacity: 0;
+            pointer-events: none;
+        }
+        :focus-visible,
+        .choose:has(:focus-visible) {
+            z-index: 1;
+            outline: 3px solid var(--blue);
+            outline-offset: 3px;
+        }
+        @media (min-width: 600px) and (max-width: 1239px) {
+            .about,
+            .choose {
+                order: -1;
+            }
+            .about {
+                flex-basis: calc(100% - 200px);
+            }
         }
     </style>
-<link rel="modulepreload" href="/frontend-cd27a56baae51f92.js" crossorigin="anonymous" integrity="sha384-w4fZaseeTGGmEH1PyVO3SDv7mtdu3JGHwf5AXZvCQK9q/qSQNdYzHjkqgeuVO6+h"><link rel="preload" href="/frontend-cd27a56baae51f92_bg.wasm" crossorigin="anonymous" integrity="sha384-Bivp8ZX58ctbIqUqiD68OluJ8PkBm8m05T5ymvTLDUmHMJfAssK1qAXTPL/dgUWs" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="/frontend-2c2944ea472aa10a.js" crossorigin="anonymous" integrity="sha384-NxP0NHRzJlPqOKkLde1qzgv6P344/BeGcHVPecT2XU1IOHO7S40dV9o6OBC4/7ol"><link rel="preload" href="/frontend-2c2944ea472aa10a_bg.wasm" crossorigin="anonymous" integrity="sha384-0WBCNPdZ2zMNigzVST/GaMtw45EioAYDWfYgRRMODiOm2qAgxz8OSsVLEej9AVr/" as="fetch" type="application/wasm"></head>
 <body>
-    <div id="root"></div>
-
 <script type="module">
-import init, * as bindings from '/frontend-cd27a56baae51f92.js';
-const wasm = await init({ module_or_path: '/frontend-cd27a56baae51f92_bg.wasm' });
+import init, * as bindings from '/frontend-2c2944ea472aa10a.js';
+const wasm = await init({ module_or_path: '/frontend-2c2944ea472aa10a_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -27,134 +175,5 @@ window.wasmBindings = bindings;
 
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
-</script><script>"use strict";
-
-(function () {
-
-    const address = '{{__TRUNK_ADDRESS__}}';
-    const base = '{{__TRUNK_WS_BASE__}}';
-    let protocol = '';
-    protocol =
-        protocol
-            ? protocol
-            : window.location.protocol === 'https:'
-                ? 'wss'
-                : 'ws';
-    const url = protocol + '://' + address + base + '.well-known/trunk/ws';
-
-    class Overlay {
-        constructor() {
-            // create an overlay
-            this._overlay = document.createElement("div");
-            const style = this._overlay.style;
-            style.height = "100vh";
-            style.width = "100vw";
-            style.position = "fixed";
-            style.top = "0";
-            style.left = "0";
-            style.backgroundColor = "rgba(222, 222, 222, 0.5)";
-            style.fontFamily = "sans-serif";
-            // not sure that's the right approach
-            style.zIndex = "1000000";
-            style.backdropFilter = "blur(1rem)";
-
-            const container = document.createElement("div");
-            // center it
-            container.style.position = "absolute";
-            container.style.top = "30%";
-            container.style.left = "15%";
-            container.style.maxWidth = "85%";
-
-            this._title = document.createElement("div");
-            this._title.innerText = "Build failure";
-            this._title.style.paddingBottom = "2rem";
-            this._title.style.fontSize = "2.5rem";
-
-            this._message = document.createElement("div");
-            this._message.style.whiteSpace = "pre-wrap";
-
-            const icon= document.createElement("div");
-            icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="#dc3545" viewBox="0 0 16 16"><path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>';
-            this._title.prepend(icon);
-
-            container.append(this._title, this._message);
-            this._overlay.append(container);
-
-            this._inject();
-            window.setInterval(() => {
-                this._inject();
-            }, 250);
-        }
-
-        set reason(reason) {
-            this._message.textContent = reason;
-        }
-
-        _inject() {
-            if (!this._overlay.isConnected) {
-                // prepend it
-                document.body?.prepend(this._overlay);
-            }
-        }
-
-    }
-
-    class Client {
-        constructor(url) {
-            this.url = url;
-            this.poll_interval = 5000;
-            this._overlay = null;
-        }
-
-        start() {
-            const ws = new WebSocket(this.url);
-            ws.onmessage = (ev) => {
-                const msg = JSON.parse(ev.data);
-                switch (msg.type) {
-                    case "reload":
-                        this.reload();
-                        break;
-                    case "buildFailure":
-                        this.buildFailure(msg.data)
-                        break;
-                }
-            };
-            ws.onclose = () => this.onclose();
-        }
-
-        onclose() {
-            window.setTimeout(
-                () => {
-                    // when we successfully reconnect, we'll force a
-                    // reload (since we presumably lost connection to
-                    // trunk due to it being killed, so it will have
-                    // rebuilt on restart)
-                    const ws = new WebSocket(this.url);
-                    ws.onopen = () => window.location.reload();
-                    ws.onclose = () => this.onclose();
-                },
-                this.poll_interval);
-        }
-
-        reload() {
-            window.location.reload();
-        }
-
-        buildFailure({reason}) {
-            // also log the console
-            console.error("Build failed:", reason);
-
-            console.debug("Overlay", this._overlay);
-
-            if (!this._overlay) {
-                this._overlay = new Overlay();
-            }
-            this._overlay.reason = reason;
-        }
-    }
-
-    new Client(url).start();
-
-})()
 </script></body>
 </html>
