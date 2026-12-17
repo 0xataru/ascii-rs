@@ -1,8 +1,9 @@
 # ASCII Art Converter 🎨
+
 ![language](https://img.shields.io/badge/language-Rust-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![build](https://img.shields.io/badge/build-passing-brightgreen)
-![logo](./akame_nobg.png)
+![logo](./akame-ascii.svg)
 
 A modern web service for converting images to ASCII art with enhanced image processing algorithms and Clean Architecture, featuring a Rust WebAssembly frontend.
 
@@ -21,6 +22,7 @@ A modern web service for converting images to ASCII art with enhanced image proc
 ## 🔧 Tech Stack
 
 ### Backend
+
 - **Rust** - Systems programming language
 - **Axum** - Modern web framework
 - **Tokio** - Async runtime
@@ -30,6 +32,7 @@ A modern web service for converting images to ASCII art with enhanced image proc
 - **Tracing** - Structured logging
 
 ### Frontend
+
 - **Rust + WebAssembly** - Frontend compiled to WASM
 - **Yew** - Modern web framework for Rust
 - **Trunk** - WASM web application bundler
@@ -74,18 +77,21 @@ frontend/
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd ascii-converter
    ```
 
 2. **Install Trunk and WASM target**
+
    ```bash
    cargo install trunk wasm-bindgen-cli
    rustup target add wasm32-unknown-unknown
    ```
 
 3. **Build the frontend**
+
    ```bash
    cd frontend
    trunk build --release
@@ -93,6 +99,7 @@ frontend/
    ```
 
 4. **Run the server** (a build without `--release` is about 40 times slower on large photos)
+
    ```bash
    cargo run --release
    ```
@@ -120,6 +127,7 @@ Then open `http://localhost:8080` for frontend with hot reload.
 ## 📚 API Documentation
 
 ### Base URL
+
 ```
 http://localhost:3000
 ```
@@ -127,11 +135,13 @@ http://localhost:3000
 ### Endpoints
 
 #### Health Check
+
 ```http
 GET /health
 ```
 
 **Response:**
+
 ```json
 {
   "status": "healthy",
@@ -141,15 +151,18 @@ GET /health
 ```
 
 #### Upload Image
+
 ```http
 POST /api/upload
 Content-Type: multipart/form-data
 ```
 
 **Parameters:**
+
 - `image` - Image file (form field), up to 10 MB
 
 **Response:**
+
 ```json
 {
   "image_id": "uuid-string",
@@ -161,14 +174,17 @@ Content-Type: multipart/form-data
 ```
 
 #### Convert to ASCII
+
 ```http
 POST /api/convert/{image_id}?width=220
 ```
 
 **Query Parameters:**
+
 - `width` (optional) - ASCII art width in characters, from 1 to 1000 (default: 100)
 
 **Response:**
+
 ```json
 {
   "ascii_art_id": "uuid-string",
@@ -309,3 +325,4 @@ If you have questions or suggestions:
 ---
 
 Made with ❤️ and 🦀 by [Ataru](https://github.com/0xataru)
+
