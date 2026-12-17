@@ -10,8 +10,8 @@ A modern web service for converting images to ASCII art with enhanced image proc
 
 - 🖼️ **Image Upload** - Support for major formats (JPEG, PNG, GIF, WebP, BMP)
 - 🎯 **Readable Pictures** - Characters are picked by shape, so faces and outlines stay recognizable
-- ⚙️ **Nothing to Configure** - Contrast and sharpness are set automatically, the only setting is the width
-- 💾 **Downloads** - Save the result as PNG, SVG, HTML or TXT
+- ⚙️ **Nothing to Configure** - Contrast and sharpness are set automatically, you only choose the number of characters and the picture size
+- 💾 **Downloads** - Save the result as PNG, SVG or HTML in the size you need, or as TXT
 - 🌐 **REST API** - Full-featured web API with documented endpoints
 - 🦀 **Rust WASM Frontend** - Modern web interface built with Yew framework
 - 🏗️ **Clean Architecture** - Clear separation of layers with dependency injection
