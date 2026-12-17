@@ -5,7 +5,7 @@ use ascii_converter::{
     },
     infrastructure::{
         repositories::{InMemoryAsciiArtRepository, InMemoryImageRepository},
-        web::create_app,
+        web::{create_app, MAX_FILE_SIZE},
     },
     presentation::handlers::ascii_handlers::AppState,
 };
@@ -26,7 +26,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let conversion_service = Arc::new(AsciiConversionService::new());
 
     // Create use cases
-    const MAX_FILE_SIZE: usize = 10 * 1024 * 1024; // 10MB
     let upload_use_case = Arc::new(UploadImageUseCase::new(
         Arc::clone(&image_repo),
         MAX_FILE_SIZE,

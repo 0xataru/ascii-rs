@@ -1,8 +1,11 @@
 use crate::infrastructure::web::error::WebError;
 use axum::{
     async_trait,
-    extract::{FromRequest, Multipart, Request},
+    extract::{multipart::MultipartError, FromRequest, Multipart, Request},
+    http::StatusCode,
 };
+
+pub const MAX_FILE_SIZE: usize = 10 * 1024 * 1024;
 
 /// Multipart form data for image upload
 pub struct ImageUpload {
@@ -38,9 +41,7 @@ where
                 "image" => {
                     filename = field.file_name().map(|s| s.to_string());
                     content_type = field.content_type().map(|s| s.to_string());
-                    data = Some(field.bytes().await.map_err(|_| {
-                        WebError::BadRequest("Error reading image data".to_string())
-                    })?);
+                    data = Some(field.bytes().await.map_err(read_error)?);
                 }
                 _ => {
                     // Skip unknown fields
@@ -65,7 +66,6 @@ where
         }
 
         // Validate file size (10MB limit)
-        const MAX_FILE_SIZE: usize = 10 * 1024 * 1024;
         if data.len() > MAX_FILE_SIZE {
             return Err(WebError::PayloadTooLarge);
         }
@@ -75,5 +75,12 @@ where
             content_type,
             data,
         })
+    }
+}
+
+fn read_error(error: MultipartError) -> WebError {
+    match error.status() {
+        StatusCode::PAYLOAD_TOO_LARGE => WebError::PayloadTooLarge,
+        _ => WebError::BadRequest("Error reading image data".to_string()),
     }
 }

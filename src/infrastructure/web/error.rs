@@ -28,11 +28,11 @@ impl IntoResponse for WebError {
             WebError::InternalServerError(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg.clone()),
             WebError::PayloadTooLarge => (
                 StatusCode::PAYLOAD_TOO_LARGE,
-                "Payload too large".to_string(),
+                "This file is over 10 MB. Choose a smaller one.".to_string(),
             ),
             WebError::UnsupportedMediaType => (
                 StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                "Unsupported media type".to_string(),
+                "This file is not an image.".to_string(),
             ),
         };
 

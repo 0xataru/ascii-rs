@@ -8,9 +8,9 @@ use uuid::Uuid;
 
 #[derive(Error, Debug)]
 pub enum UploadImageError {
-    #[error("Unsupported image format")]
+    #[error("This format is not supported. Use JPEG, PNG, GIF, WebP or BMP.")]
     UnsupportedFormat,
-    #[error("Invalid image data")]
+    #[error("This file could not be read as an image.")]
     InvalidImageData,
     #[error("Image too large (max size: {max_size} bytes)")]
     ImageTooLarge { max_size: usize },
