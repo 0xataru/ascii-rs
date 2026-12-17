@@ -105,8 +105,8 @@ impl Component for App {
         Self {
             art: ConvertResponse {
                 ascii_art: include_str!("sample.txt").into(),
-                width: 220,
-                height: 130,
+                width: 300,
+                height: 122,
             },
             image_id: None,
             characters: 220,
@@ -194,7 +194,7 @@ impl Component for App {
         let (Ok(status) | Err(status)) = &self.status;
         let label = match self.image_id {
             Some(_) => "Your photo as ASCII art",
-            None => "Girl with a Pearl Earring as ASCII art",
+            None => "Akame as ASCII art",
         };
         let photo = self.image_id.clone().unwrap_or_default();
         let (width, height) = download::size(&self.art, self.width);
