@@ -1,6 +1,14 @@
+use super::glyph_shapes::GLYPHS;
 use crate::domain::{entities::ImageData, value_objects::ConversionConfig};
-use image::{DynamicImage, GenericImageView, GrayImage, Luma, Rgb, RgbImage};
+use image::{imageops, DynamicImage, GrayImage, ImageDecoder, ImageError, ImageReader, Luma};
+use std::io::Cursor;
 use thiserror::Error;
+
+const MAX_ROWS: f32 = 2000.0;
+const TILES: u32 = 8;
+const CLIP_LIMIT: f32 = 3.0;
+const BLACK_POINT: f32 = 0.14;
+const GAMMA: f32 = 1.3;
 
 #[derive(Error, Debug)]
 pub enum ConversionError {
@@ -25,214 +33,7 @@ impl AsciiConversionService {
         image_data: &ImageData,
         config: &ConversionConfig,
     ) -> Result<String, ConversionError> {
-        // Load image from bytes
-        let img = image::load_from_memory(&image_data.data)?;
-
-        // Convert to ASCII using the improved algorithm
-        let ascii_art = self.convert_image_to_ascii(&img, config).await;
-
-        Ok(ascii_art)
-    }
-
-    /// Convert DynamicImage to ASCII art with improved algorithm
-    async fn convert_image_to_ascii(
-        &self,
-        img: &DynamicImage,
-        config: &ConversionConfig,
-    ) -> String {
-        let ascii_chars = config.detail_level.char_set();
-
-        let (img_width, img_height) = img.dimensions();
-        let aspect_ratio = img_height as f32 / img_width as f32;
-        // Adjust aspect ratio compensation for better proportions in text
-        let height = (config.width as f32 * aspect_ratio * 0.43) as u32;
-
-        // Use better resampling for sharper results
-        let resized = img.resize_exact(
-            config.width,
-            height,
-            image::imageops::FilterType::CatmullRom,
-        );
-
-        // Apply contrast enhancement before converting to grayscale
-        let contrast_adjusted = self.enhance_contrast(&resized, config.contrast_factor);
-        let gray = contrast_adjusted.to_luma8();
-
-        // Apply edge-preserving smoothing to reduce noise while maintaining details
-        let smoothed = self.gaussian_blur(&gray, config.blur_sigma);
-
-        // Use adaptive thresholding for better character mapping
-        let processed = self.adaptive_threshold(&smoothed, ascii_chars.len());
-
-        let mut result = String::with_capacity((config.width * height + height) as usize);
-
-        for (y, row) in processed.rows().enumerate() {
-            for pixel in row {
-                let Luma([intensity]) = *pixel;
-                let char_index = self.map_intensity_to_char(intensity, ascii_chars.len());
-                result.push(ascii_chars.chars().nth(char_index).unwrap());
-            }
-            if y < height as usize - 1 {
-                result.push('\n');
-            }
-        }
-
-        result
-    }
-
-    /// Enhance contrast of an image
-    fn enhance_contrast(&self, img: &DynamicImage, factor: f32) -> DynamicImage {
-        let rgb_img = img.to_rgb8();
-        let (width, height) = rgb_img.dimensions();
-        let mut enhanced = RgbImage::new(width, height);
-
-        for (x, y, pixel) in rgb_img.enumerate_pixels() {
-            let Rgb([r, g, b]) = *pixel;
-
-            // Apply contrast enhancement to each channel
-            let new_r = ((r as f32 - 128.0) * factor + 128.0).clamp(0.0, 255.0) as u8;
-            let new_g = ((g as f32 - 128.0) * factor + 128.0).clamp(0.0, 255.0) as u8;
-            let new_b = ((b as f32 - 128.0) * factor + 128.0).clamp(0.0, 255.0) as u8;
-
-            enhanced.put_pixel(x, y, Rgb([new_r, new_g, new_b]));
-        }
-
-        DynamicImage::ImageRgb8(enhanced)
-    }
-
-    /// Apply Gaussian blur to reduce noise while preserving edges
-    fn gaussian_blur(&self, img: &GrayImage, sigma: f32) -> GrayImage {
-        if sigma <= 0.0 {
-            return img.clone();
-        }
-
-        let (width, height) = img.dimensions();
-        let mut result = img.clone();
-
-        // Create Gaussian kernel
-        let kernel_size = (6.0 * sigma).ceil() as i32;
-        let kernel_size = if kernel_size % 2 == 0 {
-            kernel_size + 1
-        } else {
-            kernel_size
-        };
-        let half_kernel = kernel_size / 2;
-
-        let mut kernel = Vec::new();
-        let mut sum = 0.0;
-
-        for i in -half_kernel..=half_kernel {
-            let value = (-0.5 * (i as f32 / sigma).powi(2)).exp();
-            kernel.push(value);
-            sum += value;
-        }
-
-        // Normalize kernel
-        for value in &mut kernel {
-            *value /= sum;
-        }
-
-        // Horizontal pass
-        let mut temp = GrayImage::new(width, height);
-        for y in 0..height {
-            for x in 0..width {
-                let mut weighted_sum = 0.0;
-                let mut weight_sum = 0.0;
-
-                for (i, &weight) in kernel.iter().enumerate() {
-                    let offset_x = x as i32 + i as i32 - half_kernel;
-                    if offset_x >= 0 && offset_x < width as i32 {
-                        let pixel_value = img.get_pixel(offset_x as u32, y)[0] as f32;
-                        weighted_sum += pixel_value * weight;
-                        weight_sum += weight;
-                    }
-                }
-
-                let new_value = if weight_sum > 0.0 {
-                    (weighted_sum / weight_sum).clamp(0.0, 255.0) as u8
-                } else {
-                    img.get_pixel(x, y)[0]
-                };
-
-                temp.put_pixel(x, y, Luma([new_value]));
-            }
-        }
-
-        // Vertical pass
-        for y in 0..height {
-            for x in 0..width {
-                let mut weighted_sum = 0.0;
-                let mut weight_sum = 0.0;
-
-                for (i, &weight) in kernel.iter().enumerate() {
-                    let offset_y = y as i32 + i as i32 - half_kernel;
-                    if offset_y >= 0 && offset_y < height as i32 {
-                        let pixel_value = temp.get_pixel(x, offset_y as u32)[0] as f32;
-                        weighted_sum += pixel_value * weight;
-                        weight_sum += weight;
-                    }
-                }
-
-                let new_value = if weight_sum > 0.0 {
-                    (weighted_sum / weight_sum).clamp(0.0, 255.0) as u8
-                } else {
-                    temp.get_pixel(x, y)[0]
-                };
-
-                result.put_pixel(x, y, Luma([new_value]));
-            }
-        }
-
-        result
-    }
-
-    /// Apply adaptive thresholding for better character mapping
-    fn adaptive_threshold(&self, img: &GrayImage, levels: usize) -> GrayImage {
-        let (width, height) = img.dimensions();
-        let mut result = img.clone();
-
-        // Calculate histogram
-        let mut histogram = vec![0; 256];
-        for y in 0..height {
-            for x in 0..width {
-                let intensity = img.get_pixel(x, y)[0] as usize;
-                histogram[intensity] += 1;
-            }
-        }
-
-        // Calculate cumulative distribution
-        let total_pixels = (width * height) as f32;
-        let mut cumulative = vec![0.0; 256];
-        cumulative[0] = histogram[0] as f32 / total_pixels;
-
-        for i in 1..256 {
-            cumulative[i] = cumulative[i - 1] + histogram[i] as f32 / total_pixels;
-        }
-
-        // Apply histogram equalization with level quantization
-        for y in 0..height {
-            for x in 0..width {
-                let intensity = img.get_pixel(x, y)[0] as usize;
-                let equalized = (cumulative[intensity] * 255.0) as u8;
-
-                // Quantize to the specified number of levels
-                let level = (equalized as f32 / 255.0 * (levels - 1) as f32).round() as usize;
-                let quantized = (level as f32 / (levels - 1) as f32 * 255.0) as u8;
-
-                result.put_pixel(x, y, Luma([quantized]));
-            }
-        }
-
-        result
-    }
-
-    /// Map intensity value to character index using perceptual weighting
-    fn map_intensity_to_char(&self, intensity: u8, char_count: usize) -> usize {
-        // Apply gamma correction for better perceptual mapping
-        let normalized = intensity as f32 / 255.0;
-        let gamma_corrected = normalized.powf(0.7); // Slightly darken midtones
-        let char_index = (gamma_corrected * (char_count - 1) as f32).round() as usize;
-        char_index.min(char_count - 1)
+        Ok(draw(&decode_upright(&image_data.data)?, config.width))
     }
 }
 
@@ -242,47 +43,206 @@ impl Default for AsciiConversionService {
     }
 }
 
+fn decode_upright(data: &[u8]) -> Result<DynamicImage, ImageError> {
+    let mut decoder = ImageReader::new(Cursor::new(data))
+        .with_guessed_format()?
+        .into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut img = DynamicImage::from_decoder(decoder)?;
+    img.apply_orientation(orientation);
+    Ok(img)
+}
+
+fn draw(img: &DynamicImage, width: u32) -> String {
+    let aspect_ratio = img.height() as f32 / img.width() as f32;
+    let rows = (width as f32 * aspect_ratio / 2.0)
+        .round()
+        .clamp(1.0, MAX_ROWS) as u32;
+
+    let gray = flatten(&img.thumbnail_exact(width * 2, rows * 4));
+    let balanced = equalize_locally(&stretch_levels(&gray));
+    let mut toned = imageops::unsharpen(&balanced, 2.0, 0);
+    for Luma([value]) in toned.pixels_mut() {
+        let light = (*value as f32 / 255.0 - BLACK_POINT).max(0.0) / (1.0 - BLACK_POINT);
+        *value = (light.powf(GAMMA) * 255.0) as u8;
+    }
+
+    (0..rows)
+        .map(|row| {
+            (0..width)
+                .map(|col| closest_glyph(&toned, col, row))
+                .collect()
+        })
+        .collect::<Vec<String>>()
+        .join("\n")
+}
+
+fn flatten(img: &DynamicImage) -> GrayImage {
+    let img = img.to_luma_alpha8();
+    let (light, opacity) = img.pixels().fold((0, 0), |(light, opacity), pixel| {
+        let [value, alpha] = pixel.0.map(u64::from);
+        (light + value * alpha, opacity + alpha)
+    });
+    let backdrop = if light < opacity * 128 { 255 } else { 0 };
+
+    GrayImage::from_fn(img.width(), img.height(), |x, y| {
+        let [value, alpha] = img.get_pixel(x, y).0.map(u32::from);
+        Luma([((value * alpha + backdrop * (255 - alpha)) / 255) as u8])
+    })
+}
+
+fn stretch_levels(gray: &GrayImage) -> GrayImage {
+    let mut sorted = gray.as_raw().clone();
+    sorted.sort_unstable();
+    let low = sorted[sorted.len() / 100].min(64) as f32;
+    let high = sorted[sorted.len() * 99 / 100].max(192) as f32;
+
+    GrayImage::from_fn(gray.width(), gray.height(), |x, y| {
+        let value = gray.get_pixel(x, y)[0] as f32;
+        Luma([((value - low) / (high - low) * 255.0) as u8])
+    })
+}
+
+fn equalize_locally(gray: &GrayImage) -> GrayImage {
+    let (width, height) = gray.dimensions();
+    let across = TILES.min(width);
+    let down = (across * height).div_ceil(width);
+    let curves: Vec<[f32; 256]> = (0..across * down)
+        .map(|tile| {
+            let (tile_x, tile_y) = (tile % across, tile / across);
+            let (left, top) = (tile_x * width / across, tile_y * height / down);
+            let right = (tile_x + 1) * width / across;
+            let bottom = (tile_y + 1) * height / down;
+            tone_curve(&imageops::crop_imm(gray, left, top, right - left, bottom - top).to_image())
+        })
+        .collect();
+
+    let position = |pixel: u32, size: u32, tiles: u32| {
+        ((pixel as f32 + 0.5) * tiles as f32 / size as f32 - 0.5).clamp(0.0, (tiles - 1) as f32)
+    };
+    let mix = |from: f32, to: f32, amount: f32| from + (to - from) * amount;
+
+    GrayImage::from_fn(width, height, |x, y| {
+        let value = gray.get_pixel(x, y)[0];
+        let (tile_x, tile_y) = (position(x, width, across), position(y, height, down));
+        let curve = |tile_x: f32, tile_y: f32| {
+            curves[(tile_y as u32 * across + tile_x as u32) as usize][value as usize]
+        };
+        let row = |tile_y: f32| {
+            let (left, right) = (curve(tile_x, tile_y), curve(tile_x.ceil(), tile_y));
+            mix(left, right, tile_x.fract())
+        };
+        let local = mix(row(tile_y), row(tile_y.ceil()), tile_y.fract());
+        Luma([((local + value as f32) / 2.0) as u8])
+    })
+}
+
+fn tone_curve(tile: &GrayImage) -> [f32; 256] {
+    let mut histogram = [0.0; 256];
+    for Luma([value]) in tile.pixels() {
+        histogram[*value as usize] += 1.0;
+    }
+    let pixels = tile.len() as f32;
+    let limit = CLIP_LIMIT * pixels / 256.0;
+    let excess: f32 = histogram.iter().map(|count| (count - limit).max(0.0)).sum();
+
+    let mut total = 0.0;
+    histogram.map(|count: f32| {
+        total += count.min(limit) + excess / 256.0;
+        total / pixels * 255.0
+    })
+}
+
+fn closest_glyph(toned: &GrayImage, col: u32, row: u32) -> char {
+    let cell: [i32; 8] = std::array::from_fn(|i| {
+        let i = i as u32;
+        toned.get_pixel(col * 2 + i % 2, row * 4 + i / 2)[0].into()
+    });
+    let distance =
+        |shape: &[i32; 8]| -> i32 { shape.iter().zip(&cell).map(|(a, b)| (a - b).pow(2)).sum() };
+    GLYPHS
+        .iter()
+        .min_by_key(|(_, shape)| distance(shape))
+        .map_or(' ', |(glyph, _)| *glyph)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    // use crate::domain::entities::ascii_art::DetailLevel;
+    use image::{ImageFormat, Rgba, RgbaImage};
+
+    const EXIF_ROTATED_90: &[u8] = b"\xff\xe1\x00\x22Exif\0\0MM\x00\x2a\x00\x00\x00\x08\
+        \x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00";
 
     #[test]
-    fn service_creation() {
-        let _service = AsciiConversionService::new();
-        // Service should be created without issues
+    fn keeps_proportions_with_characters_twice_as_tall_as_wide() {
+        let art = draw(&DynamicImage::new_luma8(400, 200), 40);
+
+        assert_eq!(art.lines().count(), 10);
+        assert!(art.lines().all(|line| line.len() == 40));
     }
 
     #[test]
-    fn map_intensity_to_char_works() {
-        let service = AsciiConversionService::new();
+    fn leaves_black_empty_and_fills_white() {
+        let black = draw(&DynamicImage::new_luma8(64, 64), 16);
+        let white = GrayImage::from_pixel(64, 64, Luma([255]));
+        let white = draw(&DynamicImage::ImageLuma8(white), 16);
 
-        // Test boundary values
-        assert_eq!(service.map_intensity_to_char(0, 5), 0);
-        assert_eq!(service.map_intensity_to_char(255, 5), 4);
-
-        // Test middle value
-        let middle_char = service.map_intensity_to_char(128, 5);
-        assert!((1..=3).contains(&middle_char));
+        assert!(black.lines().all(|line| line.trim().is_empty()));
+        assert!(!white.contains(' '));
     }
 
     #[test]
-    fn enhance_contrast_preserves_dimensions() {
-        let service = AsciiConversionService::new();
+    fn picks_characters_by_shape_and_not_only_by_brightness() {
+        let stripes = |start: u32| {
+            let image = GrayImage::from_fn(200, 400, |_, y| {
+                Luma([if (start..start + 10).contains(&(y % 40)) {
+                    255
+                } else {
+                    0
+                }])
+            });
+            draw(&DynamicImage::ImageLuma8(image), 10)
+        };
 
-        // Create a simple test image
-        let img = DynamicImage::new_rgb8(10, 10);
-        let enhanced = service.enhance_contrast(&img, 1.2);
-
-        assert_eq!(img.dimensions(), enhanced.dimensions());
+        assert_eq!(stripes(0).trim_matches(['"', '\n']), "");
+        assert_eq!(stripes(30).trim_matches(['_', '\n']), "");
     }
 
     #[test]
-    fn gaussian_blur_with_zero_sigma_returns_same() {
-        let service = AsciiConversionService::new();
-        let original = GrayImage::new(5, 5);
-        let blurred = service.gaussian_blur(&original, 0.0);
+    fn shows_dark_drawing_on_transparent_background() {
+        let logo = RgbaImage::from_fn(64, 64, |x, _| Rgba([0, 0, 0, if x < 32 { 255 } else { 0 }]));
+        let art = draw(&DynamicImage::ImageRgba8(logo), 16);
 
-        assert_eq!(original.dimensions(), blurred.dimensions());
+        assert!(art
+            .lines()
+            .all(|line| line.starts_with(' ') && !line.ends_with(' ')));
+    }
+
+    #[test]
+    fn survives_images_smaller_than_the_tile_grid() {
+        assert_eq!(draw(&DynamicImage::new_luma8(1, 1), 1), " ");
+        assert_eq!(
+            draw(&DynamicImage::new_luma8(1, 60000), 1).lines().count(),
+            2000
+        );
+    }
+
+    #[tokio::test]
+    async fn turns_phone_photos_upright() {
+        let mut jpeg = Cursor::new(Vec::new());
+        DynamicImage::new_rgb8(400, 200)
+            .write_to(&mut jpeg, ImageFormat::Jpeg)
+            .unwrap();
+        let mut photo = jpeg.into_inner();
+        photo.splice(2..2, EXIF_ROTATED_90.iter().copied());
+        let photo = ImageData::new("photo.jpg".into(), "image/jpeg".into(), photo, 400, 200);
+
+        let art = AsciiConversionService::new()
+            .convert_to_ascii(&photo, &ConversionConfig::new(40))
+            .await
+            .unwrap();
+
+        assert_eq!(art.lines().count(), 40);
     }
 }

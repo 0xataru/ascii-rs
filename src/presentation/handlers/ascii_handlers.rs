@@ -4,7 +4,6 @@ use crate::{
         ConvertImageToAsciiUseCase, UploadImageUseCase,
     },
     domain::{
-        entities::ascii_art::DetailLevel,
         repositories::{AsciiArtRepository, ImageRepository},
         value_objects::ConversionConfig,
     },
@@ -32,9 +31,6 @@ pub struct AppState<IR: ImageRepository, AR: AsciiArtRepository> {
 #[derive(Debug, Deserialize)]
 pub struct ConvertToAsciiRequest {
     pub width: Option<u32>,
-    pub detail: Option<String>,
-    pub contrast: Option<f32>,
-    pub blur: Option<f32>,
 }
 
 /// Response for image upload
@@ -91,21 +87,7 @@ pub async fn convert_to_ascii(
     let image_id = Uuid::parse_str(&image_id)
         .map_err(|_| WebError::BadRequest("Invalid image ID format".to_string()))?;
 
-    let detail_level = match params.detail.as_deref() {
-        Some("low") => DetailLevel::Low,
-        Some("high") | None => DetailLevel::High,
-        _ => {
-            return Err(WebError::BadRequest(
-                "Invalid detail level. Use 'low' or 'high'".to_string(),
-            ))
-        }
-    };
-
-    let width = params.width.unwrap_or(100);
-    let contrast = params.contrast.unwrap_or(1.2);
-    let blur = params.blur.unwrap_or(0.5);
-
-    let config = ConversionConfig::with_params(width, detail_level, contrast, blur);
+    let config = params.width.map(ConversionConfig::new).unwrap_or_default();
 
     if !config.is_valid() {
         return Err(WebError::BadRequest(
@@ -121,7 +103,9 @@ pub async fn convert_to_ascii(
         .await
         .map_err(|e| match e {
             crate::application::use_cases::convert_image_to_ascii::ConvertImageError::ImageNotFound => {
-                WebError::NotFound("Image not found".to_string())
+                WebError::NotFound(
+                    "This photo is no longer on the server. Choose it again.".to_string(),
+                )
             }
             _ => WebError::InternalServerError(e.to_string()),
         })?;

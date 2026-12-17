@@ -88,13 +88,7 @@ impl<IR: ImageRepository, AR: AsciiArtRepository> ConvertImageToAsciiUseCase<IR,
         let width = lines.first().map(|line| line.len()).unwrap_or(0) as u32;
 
         // Create ASCII art entity
-        let ascii_art = AsciiArt::new(
-            request.image_id,
-            ascii_content,
-            width,
-            height,
-            request.config.detail_level,
-        );
+        let ascii_art = AsciiArt::new(request.image_id, ascii_content, width, height);
 
         // Save ASCII art
         self.ascii_art_repository

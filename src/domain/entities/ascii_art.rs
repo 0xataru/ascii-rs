@@ -9,45 +9,18 @@ pub struct AsciiArt {
     pub content: String,
     pub width: u32,
     pub height: u32,
-    pub detail_level: DetailLevel,
     pub created_at: chrono::DateTime<chrono::Utc>,
-}
-
-/// Level of detail for ASCII art conversion
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub enum DetailLevel {
-    Low,
-    High,
-}
-
-impl DetailLevel {
-    /// Get the ASCII character set for this detail level
-    pub fn char_set(&self) -> &'static str {
-        match self {
-            DetailLevel::Low => " .-:=+*#%@",
-            DetailLevel::High => {
-                " .`'^,:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
-            }
-        }
-    }
 }
 
 impl AsciiArt {
     /// Create a new AsciiArt instance
-    pub fn new(
-        image_id: Uuid,
-        content: String,
-        width: u32,
-        height: u32,
-        detail_level: DetailLevel,
-    ) -> Self {
+    pub fn new(image_id: Uuid, content: String, width: u32, height: u32) -> Self {
         Self {
             id: Uuid::new_v4(),
             image_id,
             content,
             width,
             height,
-            detail_level,
             created_at: chrono::Utc::now(),
         }
     }

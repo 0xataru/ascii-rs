@@ -1,100 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🎨 ASCII Converter (Rust WASM) - Loading...</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content="5" />
+    <title>ASCII Converter</title>
     <style>
         body {
-            margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: grid;
+            place-content: center;
             min-height: 100vh;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
+            margin: 0;
+            background: #0d1211;
+            color: #f1ecdf;
+            font: 14px/1.5 Menlo, Consolas, "DejaVu Sans Mono", monospace;
         }
-        
-        .container {
-            text-align: center;
-            padding: 40px;
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 20px;
-            backdrop-filter: blur(10px);
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-            max-width: 600px;
+        main {
+            padding: 24px;
         }
-        
-        .loading {
-            font-size: 24px;
-            margin-bottom: 20px;
-        }
-        
-        .spinner {
-            display: inline-block;
-            width: 40px;
-            height: 40px;
-            border: 4px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top-color: #4ECDC4;
-            animation: spin 1s ease-in-out infinite;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .links {
-            margin-top: 30px;
-        }
-        
-        .links a {
-            color: #4ECDC4;
-            text-decoration: none;
-            margin: 0 15px;
-            font-weight: bold;
+        h1 {
+            margin: 0;
             font-size: 18px;
-            transition: color 0.3s ease;
         }
-        
-        .links a:hover {
-            color: #45B7B8;
-        }
-        
-        .note {
-            margin-top: 20px;
-            font-size: 14px;
-            opacity: 0.8;
+        a {
+            margin-right: 16px;
+            color: inherit;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="loading">
-            🎨 ASCII Converter
-        </div>
-        <div class="spinner"></div>
-        <p>Сервер запускается...</p>
-        <p>Если страница не загружается автоматически, попробуйте:</p>
-        
-        <div class="links">
-            <a href="/health">🏥 Health Check</a>
-            <a href="/debug">🔍 Debug Info</a>
-        </div>
-        
-        <div class="note">
-            <p>Этот проект написан на Rust с WebAssembly фронтендом.</p>
-            <p>Made with ❤️ and 🦀 by <a href="https://github.com/0xataru" target="_blank" style="color: #4ECDC4;">Ataru</a></p>
-        </div>
-    </div>
-    
-    <script>
-        setTimeout(() => {
-            window.location.reload();
-        }, 5000);
-    </script>
+    <main>
+        <h1>ASCII Converter</h1>
+        <p>The page is not built yet. It will open by itself when the build is ready.</p>
+        <a href="/health">Health check</a>
+        <a href="/debug">Debug info</a>
+    </main>
 </body>
 </html>

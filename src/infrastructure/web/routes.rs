@@ -1,11 +1,15 @@
 use crate::{
-    infrastructure::repositories::{InMemoryAsciiArtRepository, InMemoryImageRepository},
+    infrastructure::{
+        repositories::{InMemoryAsciiArtRepository, InMemoryImageRepository},
+        web::extractors::MAX_FILE_SIZE,
+    },
     presentation::handlers::{
         ascii_handlers::{AppState, *},
         health_check,
     },
 };
 use axum::{
+    extract::DefaultBodyLimit,
     http::StatusCode,
     response::Html,
     routing::{get, post},
@@ -63,7 +67,10 @@ pub fn create_routes() -> Router<ConcreteAppState> {
         // Debug route
         .route("/debug", get(debug_frontend))
         // API routes
-        .route("/api/upload", post(upload_image))
+        .route(
+            "/api/upload",
+            post(upload_image).layer(DefaultBodyLimit::max(MAX_FILE_SIZE + 64 * 1024)),
+        )
         .route("/api/convert/:image_id", post(convert_to_ascii))
         // CORS layer for web frontend
         .layer(CorsLayer::permissive())
